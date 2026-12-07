@@ -121,6 +121,103 @@ self_heal() {
 
 self_heal
 
+ACTION="$1"
+shift
+
+# ---------------------------------------------------------------------
+# SRM 1.3: SYNO.Core.Package.Feed does not exist (synowebapi returns error
+# 102) and python may be missing, so edit the live feeds file directly with
+# jq, like Drive Info's srm_package_source.sh does. The live file is a JSON
+# array of {"feed":..., "name":...}; only enabled sources are kept in it.
+# This block runs before the python lookup below so SRM never needs python.
+# ---------------------------------------------------------------------
+SRM_LIVE_FILE="${SRM_LIVE_FILE:-/usr/syno/etc/packages/feeds}"
+
+srm_find_jq() {
+    local d
+    for d in "$(command -v jq 2>/dev/null)" /bin/jq /usr/bin/jq /usr/syno/bin/jq /usr/local/bin/jq /opt/bin/jq; do
+        if [[ -n "$d" && -x "$d" ]]; then echo "$d"; return 0; fi
+    done
+    return 1
+}
+
+srm_live_list() {
+    if [[ -s "$SRM_LIVE_FILE" && "$("$JQ" -r type "$SRM_LIVE_FILE" 2>/dev/null)" == "array" ]]; then
+        "$JQ" -c . "$SRM_LIVE_FILE"
+    else
+        echo '[]'
+    fi
+}
+
+# cat > keeps the existing file's owner and permissions
+srm_write_live() {
+    local tmp="/tmp/${PKG_NAME}_feeds.$$"
+    printf '%s' "$1" | "$JQ" -c 'if type == "array" then . else error("not an array") end' > "$tmp" 2>/dev/null \
+        && [[ -s "$tmp" ]] && cat "$tmp" > "$SRM_LIVE_FILE"
+    local rc=$?
+    rm -f "$tmp"
+    return $rc
+}
+
+srm_fail() {
+    printf '{"success":false,"error":{"message":"%s"}}\n' "$1" >&2
+    exit 1
+}
+
+srm_main() {
+    JQ="$(srm_find_jq)" || srm_fail "jq not found on this router"
+    case "$ACTION" in
+    list)
+        printf '{"data":{"items":%s},"success":true}\n' "$(srm_live_list)"
+        ;;
+    add)
+        [[ -n "$1" && -n "$2" ]] || srm_fail "add requires a name and a feed url"
+        new="$(srm_live_list | "$JQ" -c --arg n "$1" --arg f "$2" \
+            'if any(.[]; .feed == $f) then . else . + [{"feed": $f, "name": $n}] end')" \
+            && srm_write_live "$new" || srm_fail "could not update $SRM_LIVE_FILE"
+        echo '{"success":true}'
+        ;;
+    delete)
+        [[ "$#" -gt 0 ]] || srm_fail "delete requires at least one feed url"
+        new="$(srm_live_list)"
+        for u in "$@"; do
+            new="$(printf '%s' "$new" | "$JQ" -c --arg f "$u" 'map(select(.feed != $f))')" || srm_fail "delete failed"
+        done
+        srm_write_live "$new" || srm_fail "could not update $SRM_LIVE_FILE"
+        echo '{"success":true}'
+        ;;
+    save)
+        RAW_DATA="$(cat)"
+        [[ -n "$RAW_DATA" ]] || srm_fail "save requires feed data on stdin"
+        printf '%s' "$RAW_DATA" | "$JQ" -e 'type == "array"' >/dev/null 2>&1 || srm_fail "invalid feeds data"
+
+        # master list (all sources, with enabled flag)
+        TMP_MASTER="${VAR_DIR}/feeds.tmp"
+        printf '%s' "$RAW_DATA" | "$JQ" . > "$TMP_MASTER" 2>>"${API_LOG_FILE}" || srm_fail "invalid feeds data"
+        mv "${TMP_MASTER}" "${FEEDS_FILE}"
+        chmod 644 "${FEEDS_FILE}"
+
+        # live list = enabled sources only. Not "select(.enabled // true)":
+        # jq's // treats false as empty, so disabled sources would be kept.
+        live="$(printf '%s' "$RAW_DATA" | "$JQ" -c '[.[] | select(.enabled != false) | {feed: .feed, name: .name}]')"
+        if srm_write_live "$live"; then
+            echo '{"success":true,"message":"Feeds saved"}'
+        else
+            echo '{"success":false,"message":"Saved locally, but could not write the live feeds file."}'
+        fi
+        ;;
+    *)
+        srm_fail "Unknown action"
+        ;;
+    esac
+}
+
+os_name=$(/usr/syno/bin/synogetkeyvalue /etc.defaults/synoinfo.conf os_name 2>/dev/null)
+if [[ "$os_name" == "SRM" ]]; then
+    srm_main "$@"
+    exit 0
+fi
+
 # SRM has no python3 in PATH but does have python2.
 # All the python code below runs on both python 2.7 and python 3.
 PYTHON=""
@@ -136,9 +233,6 @@ if [[ -z "$PYTHON" ]]; then
     echo '{"success":false,"error":{"message":"no python interpreter found"}}' >&2
     exit 1
 fi
-
-ACTION="$1"
-shift
 
 case "$ACTION" in
 list)

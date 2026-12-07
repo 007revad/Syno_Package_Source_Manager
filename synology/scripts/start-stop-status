@@ -1,6 +1,18 @@
 #!/bin/sh
+
+
+# Get OS name
+os_name=$(/usr/syno/bin/synogetkeyvalue /etc.defaults/synoinfo.conf os_name)
+
 case $1 in
     start)
+        # SRM's Package Center screenshot cache is in /tmp, so it is empty again after a reboot
+        if [ "$os_name" = SRM ]; then
+            if [ -r "$(dirname "$0")/srm-screenshots" ]; then
+                . "$(dirname "$0")/srm-screenshots"
+                srm_screenshots
+            fi
+	fi
         exit 0
         ;;
     stop)

@@ -201,7 +201,7 @@ srm_main() {
         # jq's // treats false as empty, so disabled sources would be kept.
         live="$(printf '%s' "$RAW_DATA" | "$JQ" -c '[.[] | select(.enabled != false) | {feed: .feed, name: .name}]')"
         if srm_write_live "$live"; then
-            echo '{"success":true,"message":"Feeds saved"}'
+            echo '{"success":true,"message":"Feeds saved. Close and reopen Package Center"}'
         else
             echo '{"success":false,"message":"Saved locally, but could not write the live feeds file."}'
         fi
@@ -350,7 +350,7 @@ if errors:
     print(json.dumps({'success': False, 'message': 'Feeds saved locally, but DSM rejected some changes: ' + '; '.join(errors)}))
 else:
     changed = len(to_delete) + len(to_add)
-    msg = 'Feeds saved' if changed else 'Feeds saved (no source changes needed)'
+    msg = 'Feeds saved. Close and reopen Package Center' if changed else 'Feeds saved (no source changes needed)'
     print(json.dumps({'success': True, 'message': msg}))
 "
     ;;

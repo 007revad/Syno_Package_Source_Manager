@@ -114,6 +114,13 @@ if [ "$dsm" -ge 7 ]; then
     fi
 fi
 
+# Package Center on SRM only shows screenshots that are in its cache
+if [ "$os_name" = SRM ]; then
+    if [ -r "$(dirname "$0")/srm-screenshots" ]; then
+        . "$(dirname "$0")/srm-screenshots"
+        srm_screenshots
+    fi
+fi
 
 if [ -z "$ERRORS" ]; then
     log_message "Post-installation completed successfully"

@@ -10,6 +10,11 @@
     "enabled": true
   },
   {
+    "feed": "https://synocomm.007daver.workers.dev/",
+    "name": "SynoCommunity SRM",
+    "enabled": true
+  },  
+  {
     "feed": "https://spk.privadmin.familyds.net/nas",
     "name": "Spkrepo",
     "enabled": true

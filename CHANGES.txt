@@ -1,6 +1,7 @@
 v2.0.17
 - Added option to enable community packages in SRM's Package Center. No longer needs Drive Info installed.
 - Updated screenshot to match change 1 from v2.0.16.
+- Bug fix for SRM's Package Center not showing the package's icons and screenshots after a reboot.
 
 v2.0.16
 - Changed to say "Feeds saved. Close and reopen Package Center" instead of "Feeds saved".

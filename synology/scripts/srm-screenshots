@@ -1,9 +1,10 @@
-# Sourced by postinst and start-stop-status. SRM only.
+# Sourced by postinst. SRM only. (After a reboot the helper daemon,
+# srm_package_source.sh, copies them again.)
 #
 # SRM's Package Center only shows screenshots that are already in its cache:
 #   /tmp/pkglist.tmp/icon/INST/<package>/<version>/screen_<n>.png   (n starts at 0)
-# SRM does not download them for community packages, and /tmp is cleared on a reboot,
-# so copy the screenshots bundled in the package. They live in target/ui/srm-screenshots
+# SRM does not download them for community packages, so copy the screenshots bundled
+# in the package. They live in target/ui/srm-screenshots
 # as <anything>_<N>.png with N starting at 1: screenshot_1.png becomes screen_0.png.
 # Writes to install.log when the caller (postinst) has log_message; silent otherwise
 _srm_ss_log() {
@@ -22,6 +23,11 @@ srm_screenshots() {
     [ -n "$_ver" ] || _ver="${SYNOPKG_PKGVER}"
     # These become path components, so keep them boring
     case "$_ver" in ""|.*|*[!A-Za-z0-9._+-]*) _srm_ss_log "unusable version: '$_ver'"; return 0 ;; esac
+
+    # Never create /tmp/pkglist.tmp itself: Package Center makes it (a symlink to a
+    # USB drive on some routers) and a real folder there breaks its cache. If it
+    # isn't there yet the helper daemon copies the screenshots once it is.
+    [ -d /tmp/pkglist.tmp ] || { _srm_ss_log "/tmp/pkglist.tmp does not exist yet - left to the helper daemon"; return 0; }
 
     _dst="/tmp/pkglist.tmp/icon/INST/${_pkg}/${_ver}"
     mkdir -p "$_dst" && chmod 777 "$_dst" || { _srm_ss_log "cannot create $_dst"; return 0; }
@@ -43,5 +49,46 @@ srm_screenshots() {
         fi
     done
     _srm_ss_log "copied $_copied screenshot(s) to $_dst"
+    return 0
+}
+
+# For start-stop-status in packages that do not run the helper daemon.
+# Right after a boot Package Center may not have made /tmp/pkglist.tmp yet, and
+# we must not make it ourselves, so wait for it in the background (up to an hour,
+# checking every 5 seconds), then copy. Copies straight away if it already exists.
+srm_screenshots_when_ready() {
+    _pkg="${PKG_NAME:-$SYNOPKG_PKGNAME}"
+    [ -n "$_pkg" ] || return 0
+    if [ -d /tmp/pkglist.tmp ]; then
+        srm_screenshots
+        return 0
+    fi
+    _pidf="/tmp/${_pkg}_srm_screenshots.pid"
+    # a waiter from an earlier start is still running
+    if [ -f "$_pidf" ] && kill -0 "$(cat "$_pidf")" 2>/dev/null; then
+        return 0
+    fi
+    (
+        _i=0
+        while [ ! -d /tmp/pkglist.tmp ] && [ "$_i" -lt 720 ]; do
+            sleep 5
+            _i=$((_i+1))
+        done
+        [ -d /tmp/pkglist.tmp ] && srm_screenshots
+        rm -f "$_pidf"
+    ) </dev/null >/dev/null 2>&1 &
+    echo $! > "$_pidf"
+    _srm_ss_log "waiting for Package Center to make /tmp/pkglist.tmp (pid $!)"
+    return 0
+}
+
+# Call from the stop action so the waiter does not outlive the package
+srm_screenshots_stop() {
+    _pkg="${PKG_NAME:-$SYNOPKG_PKGNAME}"
+    _pidf="/tmp/${_pkg}_srm_screenshots.pid"
+    if [ -f "$_pidf" ]; then
+        kill "$(cat "$_pidf")" 2>/dev/null
+        rm -f "$_pidf"
+    fi
     return 0
 }

@@ -1,5 +1,5 @@
 v2.0.17
-- Added option to enable community packages in SRM's Package Center.
+- Added option to enable community packages in SRM's Package Center. No longer needs Drive Info installed.
 - Updated screenshot to match change 1 from v2.0.16.
 
 v2.0.16

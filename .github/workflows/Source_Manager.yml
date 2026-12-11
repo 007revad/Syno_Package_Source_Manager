@@ -234,9 +234,9 @@ jobs:
       #  - INFO: SRM os_min_ver/os_max_ver and install_dep_packages=""
       #  - package.tgz is gzip (SRM can't unpack the xz that the builder makes)
       #  - scripts use the bundled static bash (SRM has no bash), so their
-      #    shebangs point at ui/bin/bash, which postinst symlinks to the
+      #    shebangs point at bin/bash, which postinst symlinks to the
       #    binary that runs on that router
-      #  - static bash 5.2 is bundled (postinst symlinks ui/bin/bash)
+      #  - static bash 5.2 is bundled (postinst symlinks bin/bash)
       #  - the DSM 7 helper (x86_64) is removed
       # Keep package.tgz first in the tar, like the SRM package that installed.
       - name: Create noarch package for SRM 1.3
@@ -304,6 +304,17 @@ jobs:
             sed -i -E "s/^extractsize=\".*\"/extractsize=\"$(du -sk "$pkgdir" | cut -f1)\"/" "$tmpdir/INFO"
             for k in os_min_ver os_max_ver checksum extractsize; do
               grep -q "^${k}=" "$tmpdir/INFO" || { echo "::error::$k missing from INFO"; exit 1; }
+            done
+
+            # SRM install wizard: asks whether to enabled the 007revad package source.
+            # SRM uninstall wizard: asks whether to remove the 007revad package source.
+            # Goes at the top level of the spk (next to INFO), not in package.tgz.
+            mkdir -p "$tmpdir/WIZARD_UIFILES"
+            for u in "$GITHUB_WORKSPACE/srm/WIZARD_UIFILES/"*; do
+                cp "$u" "$tmpdir/WIZARD_UIFILES/"
+            done
+            for u in "$tmpdir/WIZARD_UIFILES/"*; do
+                chmod 755 "$u"            
             done
 
             (cd "$tmpdir" && tar -cf "$OLDPWD/$srm" package.tgz INFO $(ls -A | grep -vxF -e package.tgz -e INFO))

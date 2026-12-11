@@ -12,7 +12,7 @@
 Synology package that allows you to disable and enable community package sources you have added to Package Center.
 It also allows adding known, working, package sources without having to type and paste anything in Package Center's settings.
 
-Available for DSM 7 and DSM 6.
+Available for DSM 7, 6 and SRM.
 
 ### How to install the package
 

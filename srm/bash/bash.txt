@@ -5,7 +5,7 @@ Static bash 5.2 binaries for Synology routers (SRM 1.3)
   bash-aarch64-static    AArch64
                          RT6600ax (cypress)
 
-SRM's BusyBox has no bash, so Drive Info bundles these.
+SRM's BusyBox has no bash, so Package Source Manager bundles these.
 The ELF type of each router's /bin/busybox in SRM 1.3.1-9346 was used to pick the
 two targets. Tested on RT2600ac only; the others are untested on real hardware.
 
@@ -17,7 +17,7 @@ SOURCE
 HOW THEY WERE BUILT
   build-bash.sh (included) cross-compiles both binaries on x86_64 Linux with
   Zig 0.17.0 (clang + musl libc). Statically linked; readline and history are
-  disabled (Drive Info runs bash non-interactively).
+  disabled (Package Source Manager runs bash non-interactively).
   Running build-bash.sh from a clean directory gives byte-identical binaries:
 
     46fe305ea58c64b4779361c5a04979acba2e88c7051573104fd2aa17fa03b58b  bash-armv7-hf-static

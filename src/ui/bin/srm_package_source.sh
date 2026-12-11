@@ -63,7 +63,7 @@ ICON_DIR="${CACHE_ROOT}/icon/AVAIL/OTHER"
 INST_DIR="${CACHE_ROOT}/icon/INST"
 
 # Screenshots bundled in the package: <anything>_<N>.png, N starting at 1
-SHOTS_SRC="/var/packages/${PKG_NAME}/target/ui/screenshots"
+SHOTS_SRC="/var/packages/${PKG_NAME}/target/ui/srm-screenshots"
 
 LOG_FILE="/var/packages/${PKG_NAME}/etc/source_helper.log"
 FAILED_FILE="/tmp/${PKG_NAME}_source_failed.list"

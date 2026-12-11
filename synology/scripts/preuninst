@@ -24,6 +24,12 @@ log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "${VAR_DIR}/install.log" 2>/dev/null || true
 }
 
+if [ "$os_name" = SRM ]; then
+    if [ "${SYNOPKG_PKG_STATUS:-}" = "UPGRADE" ]; then
+        log_message "preuninst: upgrade in progress - package source left alone"
+        exit 0
+    fi
+fi
 
 # Allow uninstall to delete bin and sbin
 chmod 755 "$BIN_DIR" 2>/dev/null

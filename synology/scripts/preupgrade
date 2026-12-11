@@ -8,6 +8,6 @@ SBIN_DIR="$TARGET_DIR/sbin"
 
 # Allow uninstall to delete bin and sbin
 chmod 755 "$BIN_DIR" 2>/dev/null
-chmod 755 "$SBIN_DIR/sbin" 2>/dev/null
+chmod 755 "$SBIN_DIR" 2>/dev/null
 
 exit 0

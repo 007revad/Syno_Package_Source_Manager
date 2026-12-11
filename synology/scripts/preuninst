@@ -33,7 +33,7 @@ fi
 
 # Allow uninstall to delete bin and sbin
 chmod 755 "$BIN_DIR" 2>/dev/null
-chmod 755 "$SBIN_DIR/sbin" 2>/dev/null
+chmod 755 "$SBIN_DIR" 2>/dev/null
 
 # Remove 007revad package source from SRM, if the user ticked the box in the
 # uninstall wizard and no other 007revad package still uses it. Otherwise

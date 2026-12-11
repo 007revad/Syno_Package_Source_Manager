@@ -77,6 +77,20 @@ if [ "$os_name" = SRM ]; then
     fi
 fi
 
+# SRM only: tag the 007revad feed with ?ref=srm so router requests can be told
+# apart in Cloudflare. Must match FEED_URL in srm_package_source.sh.
+if [ "$os_name" = SRM ] && [ -f "$UI_DIR/feeds_list" ]; then
+    tmp="/tmp/${PKG_NAME}_feeds_list.$$"
+    sed 's|"feed": "https://spkrepo\.007daver\.workers\.dev/",|"feed": "https://spkrepo.007daver.workers.dev/?ref=srm",|' \
+        "$UI_DIR/feeds_list" > "$tmp"
+    if [ -s "$tmp" ] && grep -qF 'workers.dev/?ref=srm"' "$tmp"; then
+        cat "$tmp" > "$UI_DIR/feeds_list"
+        log_message "feeds_list: 007revad feed set to ?ref=srm"
+    else
+        log_message "WARNING: could not add ?ref=srm to feeds_list"
+    fi
+    rm -f "$tmp"
+fi
 
 # Add 007revad package source to SRM's Package Center
 if [ "$os_name" = SRM ]; then

@@ -3,33 +3,45 @@
 # SRM's Package Center only shows screenshots that are already in its cache:
 #   /tmp/pkglist.tmp/icon/INST/<package>/<version>/screen_<n>.png   (n starts at 0)
 # SRM does not download them for community packages, and /tmp is cleared on a reboot,
-# so copy the screenshots bundled in the package. They live in target/ui/screenshots as
-# <anything>_<N>.png with N starting at 1: screenshot_1.png becomes screen_0.png.
+# so copy the screenshots bundled in the package. They live in target/ui/srm-screenshots
+# as <anything>_<N>.png with N starting at 1: screenshot_1.png becomes screen_0.png.
+# Writes to install.log when the caller (postinst) has log_message; silent otherwise
+_srm_ss_log() {
+    if command -v log_message >/dev/null 2>&1; then log_message "srm_screenshots: $1"; fi
+    return 0
+}
+
 srm_screenshots() {
-    _pkg="${SYNOPKG_PKGNAME}"
-    _src="/var/packages/${_pkg}/target/ui/screenshots"
-    [ -d "$_src" ] || return 0
+    # postinst sets PKG_NAME itself; SYNOPKG_PKGNAME may be empty there
+    _pkg="${PKG_NAME:-$SYNOPKG_PKGNAME}"
+    [ -n "$_pkg" ] || { _srm_ss_log "no package name (PKG_NAME and SYNOPKG_PKGNAME are empty)"; return 0; }
+    _src="/var/packages/${_pkg}/target/ui/srm-screenshots"
+    [ -d "$_src" ] || { _srm_ss_log "no screenshots folder: $_src"; return 0; }
 
     _ver=$(grep '^version=' "/var/packages/${_pkg}/INFO" 2>/dev/null | cut -d'"' -f2)
     [ -n "$_ver" ] || _ver="${SYNOPKG_PKGVER}"
     # These become path components, so keep them boring
-    case "$_ver" in ""|.*|*[!A-Za-z0-9._+-]*) return 0 ;; esac
+    case "$_ver" in ""|.*|*[!A-Za-z0-9._+-]*) _srm_ss_log "unusable version: '$_ver'"; return 0 ;; esac
 
     _dst="/tmp/pkglist.tmp/icon/INST/${_pkg}/${_ver}"
-    mkdir -p "$_dst" && chmod 777 "$_dst" || return 0
+    mkdir -p "$_dst" && chmod 777 "$_dst" || { _srm_ss_log "cannot create $_dst"; return 0; }
 
+    _copied=0
     for _f in "$_src"/*.png; do
         [ -f "$_f" ] || continue
         _n="${_f##*_}"; _n="${_n%.png}"
         case "$_n" in ''|*[!0-9]*) continue ;; esac
         [ "$_n" -ge 1 ] || continue
+        # SRM's Package Center has exactly four screenshot slots (0-3)
+        [ "$_n" -le 4 ] || continue
         _d="${_dst}/screen_$((_n-1)).png"
         [ -s "$_d" ] && continue
         if cp "$_f" "${_d}.part" && chmod 644 "${_d}.part" && mv "${_d}.part" "$_d"; then
-            :
+            _copied=$((_copied+1))
         else
             rm -f "${_d}.part"
         fi
     done
+    _srm_ss_log "copied $_copied screenshot(s) to $_dst"
     return 0
 }

@@ -1,4 +1,5 @@
 #!/bin/sh
+# shebang needs to be sh as SRM does not have bash
 
 PKG_NAME=$(basename "$SYNOPKG_PKGDEST")
 TARGET_DIR="/var/packages/$PKG_NAME/target"

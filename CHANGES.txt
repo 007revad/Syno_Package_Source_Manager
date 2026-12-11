@@ -1,3 +1,7 @@
+v2.0.17
+- Added option to enable community packages in SRM's Package Center.
+- Updated screenshot to match change 1 from v2.0.16.
+
 v2.0.16
 - Changed to say "Feeds saved. Close and reopen Package Center" instead of "Feeds saved".
 - Added SynoCommunity SRM to correctly show the 79 available SRM packages instead of just 10 DSM 3 noarch packages.

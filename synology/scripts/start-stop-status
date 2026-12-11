@@ -1,5 +1,5 @@
 #!/bin/sh
-
+# shebang needs to be sh as SRM does not have bash
 
 # Get OS name
 os_name=$(/usr/syno/bin/synogetkeyvalue /etc.defaults/synoinfo.conf os_name)

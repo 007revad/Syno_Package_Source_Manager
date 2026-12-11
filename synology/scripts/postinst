@@ -1,4 +1,5 @@
 #!/bin/sh
+# shebang needs to be sh as SRM does not have bash
 
 PKG_NAME=$(basename "$SYNOPKG_PKGDEST")
 TARGET_DIR="/var/packages/$PKG_NAME/target"
@@ -76,6 +77,19 @@ if [ "$os_name" = SRM ]; then
     fi
 fi
 
+
+# Add 007revad package source to SRM's Package Center
+if [ "$os_name" = SRM ]; then
+    chmod 555 "$UI_DIR/bin/srm_package_source.sh"
+    log_message "postinst: wizard pkgwizard_enable_community_tab='${pkgwizard_enable_community_tab:-}'"
+    case "${pkgwizard_enable_community_tab:-}" in
+        true) choice=yes ;;
+        false) choice=no ;;
+        *) choice="" ;;
+    esac
+    out=$("$UI_DIR/bin/srm_package_source.sh" install $choice 2>&1)
+    log_message "srm_package_source.sh install exit=$? output: ${out}"
+fi
 
 # Lock down feed_api.sh
 chmod 555 "$BIN_DIR/feed_api.sh" 2>/dev/null         # Blocks injection exploit

@@ -1,4 +1,8 @@
 #!/bin/sh
+# shebang needs to be sh as SRM does not have bash
+
+# Get OS name
+os_name=$(/usr/syno/bin/synogetkeyvalue /etc.defaults/synoinfo.conf os_name)
 
 PKG_NAME=$(basename "$SYNOPKG_PKGDEST")
 TARGET_DIR="/var/packages/$PKG_NAME/target"
@@ -8,5 +12,18 @@ SBIN_DIR="$TARGET_DIR/sbin"
 # Allow uninstall to delete bin and sbin
 chmod 755 "$BIN_DIR" 2>/dev/null
 chmod 755 "$SBIN_DIR/sbin" 2>/dev/null
+
+# Remove 007revad package source from SRM, if the user ticked the box in the
+# uninstall wizard and no other 007revad package still uses it. Otherwise only
+# release this package's claim on it, so Drive Info can be reinstalled from
+# Package Center.
+if [ "$os_name" = SRM ]; then
+    log_message "preuninst: wizard pkgwizard_remove_package_source='${pkgwizard_remove_package_source:-}'"
+    if [ "${pkgwizard_remove_package_source:-}" = "true" ]; then
+        "$TARGET_DIR/ui/bin/srm_package_source.sh" remove
+    else
+        "$TARGET_DIR/ui/bin/srm_package_source.sh" release
+    fi
+fi
 
 exit 0

@@ -12,6 +12,24 @@ _srm_ss_log() {
     return 0
 }
 
+# Older versions (2.0.16 and earlier) could make /tmp/pkglist.tmp as a real folder
+# if they started before Package Center did. Package Center only makes it as a link
+# (to a USB drive or /volume1/@tmp), and a real folder stops it doing so, which
+# breaks its cache until the next reboot. All of the 007revad SRM packages share that
+# one folder, so any of them can remove it. Remove it only when it is a real folder
+# (never a link) that holds nothing except icon/INST and icon/AVAIL with .png files.
+# Package Center makes the link again the next time it needs it.
+srm_pkglist_heal() {
+    [ -d /tmp/pkglist.tmp ] && [ ! -L /tmp/pkglist.tmp ] || return 0
+    [ "$(ls -A /tmp/pkglist.tmp 2>/dev/null)" = "icon" ] || return 0
+    for _e in /tmp/pkglist.tmp/icon/*; do
+        case "${_e##*/}" in INST|AVAIL) ;; *) return 0 ;; esac
+    done
+    [ -z "$(find /tmp/pkglist.tmp/icon ! -type d ! -name '*.png' ! -name '*.png.part' 2>/dev/null)" ] || return 0
+    rm -rf /tmp/pkglist.tmp
+    return 0
+}
+
 srm_screenshots() {
     # postinst sets PKG_NAME itself; SYNOPKG_PKGNAME may be empty there
     _pkg="${PKG_NAME:-$SYNOPKG_PKGNAME}"
@@ -27,6 +45,8 @@ srm_screenshots() {
     # Never create /tmp/pkglist.tmp itself: Package Center makes it (a symlink to a
     # USB drive on some routers) and a real folder there breaks its cache. If it
     # isn't there yet the helper daemon copies the screenshots once it is.
+    srm_pkglist_heal
+
     [ -d /tmp/pkglist.tmp ] || { _srm_ss_log "/tmp/pkglist.tmp does not exist yet - left to the helper daemon"; return 0; }
 
     _dst="/tmp/pkglist.tmp/icon/INST/${_pkg}/${_ver}"

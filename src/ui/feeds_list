@@ -12,11 +12,17 @@
   {
     "feed": "https://synocomm.007daver.workers.dev/",
     "name": "SynoCommunity SRM",
+    "dsmver": "5",
     "enabled": true
   },  
   {
     "feed": "https://spk.privadmin.familyds.net/nas",
     "name": "Spkrepo",
+    "enabled": true
+  },
+  {
+    "feed": "https://packages.synopkgland.com/",
+    "name": "Syno Package Land",
     "enabled": true
   },
   {
@@ -66,12 +72,6 @@
   {
     "feed": "http://synology.sysco.ch/",
     "name": "sysco",
-    "enabled": true
-  },
-  {
-    "feed": "https://spk7.imnks.com",
-    "name": "imnksdsm7",
-    "dsmver": "7",
     "enabled": true
   },
   {

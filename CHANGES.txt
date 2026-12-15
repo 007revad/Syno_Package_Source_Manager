@@ -1,3 +1,9 @@
+v2.0.18
+- Added Syno Package Land as an addable package source.
+- Removed dead imnksdsm7 package source.
+- Removed dead Spkrepo package source.
+- Changed so SynoCommunity SRM only appears in SRM.
+
 v2.0.17
 - Added option to enable community packages in SRM's Package Center. No longer needs Drive Info installed.
 - Updated screenshot to match change 1 from v2.0.16.

@@ -244,6 +244,7 @@ list)
 catalog)
     # Returns the bundled feeds_list, filtered to entries that are
     # actually relevant to add right now:
+    #  - dsmver:"5" entries dropped on DSM 6+
     #  - dsmver:"6" entries dropped on DSM 7+
     #  - dsmver:"7" entries dropped on DSM <7
     #  - entries whose feed URL already exists in MASTER_FILE (i.e.
@@ -291,6 +292,8 @@ if master_file and os.path.exists(master_file):
 available = []
 for entry in catalog:
     dsmver = entry.get('dsmver')
+    if dsmver == '5' and (dsm_major is None or dsm_major >= 6):
+        continue
     if dsmver == '6' and (dsm_major is None or dsm_major >= 7):
         continue
     if dsmver == '7' and (dsm_major is not None and dsm_major < 7):

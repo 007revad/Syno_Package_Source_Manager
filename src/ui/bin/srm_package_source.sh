@@ -464,7 +464,7 @@ case "$1" in
     heal)    need_root heal; srm_pkglist_heal ;;
     status)  do_status ;;
     *)
-        echo "Usage: $0 {install [yes|no]|remove|release|daemon|fill|status}" >&2
+        echo "Usage: $0 {install [yes|no]|remove|release|daemon|fill|heal|status}" >&2
         exit 1
         ;;
 esac

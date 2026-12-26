@@ -77,7 +77,7 @@ jobs:
         id: install_arch
         run: |
           case "${{ matrix.arch }}" in
-            kvmx64) archlist="x86_x64" ;;
+            kvmx64) archlist="x86_64" ;;
             rtd1296) archlist="armv8" ;;
             armada38x) archlist="alpine alpine4k armada370 armada375 armada38x armadaxp monaco comcerto2k" ;;
             evansport) archlist="evansport" ;;
